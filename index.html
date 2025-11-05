@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UNITH · Interview Trainer</title>
+
+  <!-- Tailwind for base styles. For production, consider compiling Tailwind via CLI/PostCSS. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background-image:
+        radial-gradient(rgba(255,255,255,0.55) 1px, rgba(255,255,255,0) 1px),
+        linear-gradient(180deg, #eaf1ff 0%, #9fb9ff 100%);
+      background-size: 12px 12px, 100% 100%;
+      background-attachment: fixed;
+    }
+    /* Button (no dependency on Tailwind JIT for state) */
+    .btn { transition: background-color .15s ease, opacity .15s ease; color:#fff; }
+    .btn.is-enabled   { background:#2563eb; opacity:1; cursor:pointer; }
+    .btn.is-enabled:hover { background:#3b82f6; }
+    .btn.is-disabled  { background:#60a5fa; opacity:.6; cursor:not-allowed; } /* still clickable on purpose */
+    /* Field error ring */
+    .field-error { border-color:#ef4444 !important; box-shadow:0 0 0 2px rgba(239,68,68,.2) !important; }
+    .field-error:focus { outline:none; border-color:#ef4444 !important; box-shadow:0 0 0 3px rgba(239,68,68,.35) !important; }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900">
+  <a href="https://www.unith.ai/" aria-label="Go to Home"
+     class="fixed top-4 right-4 z-50 block rounded-xl bg-white/10 border border-white/20 backdrop-blur px-2 py-2 hover:bg-white/20 transition">
+    <img src="images/Unith-Brandmark-4.png" alt="UNITH brandmark"
+         class="h-10 w-10 md:h-12 md:w-12 object-contain drop-shadow" />
+  </a>
+
+  <header class="max-w-5xl mx-auto px-4 py-6 text-center">
+    <picture>
+      <img src="images/Unith-Wordmark-1.png" alt="UNITH" class="h-12 md:h-14 w-auto mx-auto" />
+    </picture>
+    <h1 class="text-2xl md:text-3xl font-bold mt-3">Interview Trainer</h1>
+    <p class="text-base text-gray-600 mt-3 leading-relaxed max-w-2xl mx-auto">
+      Get ready for your next <b>job interview</b> — a realistic, AI-powered practice experience that helps you perform at your best.
+    </p>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pb-16 grid md:grid-cols-2 gap-6">
+    <!-- Inputs -->
+    <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm p-5 border border-blue-200">
+      <h2 class="text-lg font-semibold mb-3">Provide your details</h2>
+      <p class="text-base text-gray-600 mb-4 leading-relaxed max-w-2xl">
+        Paste your CV and the Job Description, and our system will generate tailored questions and personalized feedback to help you grow with every session.
+      </p>
+
+      <form id="form" class="space-y-4" novalidate>
+        <!-- EMAIL -->
+        <div>
+          <label class="block text-sm font-medium mb-1" for="email">Email</label>
+          <input id="email" type="email" inputmode="email" autocomplete="email"
+                 placeholder="name@company.com"
+                 class="mt-1 w-full text-sm rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500" />
+          <p class="text-xs text-slate-600 mt-1">We’ll use this email to send your interview session link.</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1" for="cvText">CV (paste text)</label>
+          <textarea id="cvText" rows="6" placeholder="Paste your CV text here…"
+                    class="mt-1 w-full text-sm rounded-md border border-slate-300 focus:border-blue-500 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1" for="jdText">Job Description (paste text)</label>
+          <textarea id="jdText" rows="6" placeholder="Paste the Job Description text here…"
+                    class="mt-1 w-full text-sm rounded-md border border-slate-300 focus:border-blue-500 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium mb-1" for="difficulty">Difficulty</label>
+            <select id="difficulty" class="w-full rounded-md border border-slate-300 focus:border-blue-500 focus:ring-blue-500">
+              <option value="EASY">Easy</option>
+              <option value="MEDIUM" selected>Medium</option>
+              <option value="HARD">Hard</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1" for="language">Language</label>
+            <select id="language" class="w-full rounded-md border border-slate-300 focus:border-blue-500 focus:ring-blue-500">
+              <option value="en-US" selected>English (US)</option>
+              <option value="es-ES">Spanish (ES)</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="status" class="text-sm text-slate-700" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <!-- Button with background image -->
+    <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm p-5 border border-blue-200 flex flex-col">
+      <div class="relative w-full aspect-[3/4] overflow-hidden rounded-xl border border-blue-200 grid place-items-center">
+        <img
+          src="images/Corporate_latin_young_male_desk_01.png"
+          alt="Background"
+          class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+        />
+        <div class="absolute inset-0 bg-black/20 pointer-events-none"></div>
+
+        <button id="btnStart"
+          class="btn is-disabled inline-flex items-center justify-center rounded-lg text-white px-5 py-3 text-sm font-medium relative z-10">
+          Get your interview
+        </button>
+      </div>
+      <div id="loadingOverlay" class="hidden mt-3 text-sm text-blue-700">Sending…</div>
+    </div>
+  </main>
+
+  <footer class="py-10 text-center text-xs text-slate-500">
+    UNITH · Interview Trainer © 2025
+  </footer>
+
+  <!-- Success Modal -->
+  <div id="modalSuccess" class="hidden fixed inset-0 z-50">
+    <!-- Backdrop -->
+    <div id="modalBackdrop" class="absolute inset-0 bg-black/40"></div>
+
+    <!-- Dialog -->
+    <div class="absolute inset-0 grid place-items-center p-4">
+      <div class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-slate-200 p-6">
+        <div class="flex items-start gap-4">
+          <div class="shrink-0 rounded-full bg-green-100 p-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-semibold">Interview sent</h3>
+            <p id="modalMessage" class="mt-1 text-sm text-slate-600">
+              We’ve emailed your personalized interview link to <span class="font-medium"></span>.
+            </p>
+          </div>
+        </div>
+        <div class="mt-6 flex justify-end gap-3">
+          <button id="modalClose"
+                  class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500">
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const $ = (sel) => document.querySelector(sel);
+
+      // 🔐 Proxy seguro: tu Worker (NO el webhook)
+      const FORM_ACTION = 'https://hrtrainer-proxy.unith.workers.dev';
+
+      let triedStart = false;
+
+      // Email validation
+      function isValidEmail(value) {
+        if (!value) return false;
+        const v = value.trim();
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+      }
+
+      function hasText(el) {
+        return !!(el && el.value && el.value.trim().length > 0);
+      }
+
+      function setButtonState(enabled) {
+        const btn = $('#btnStart');
+        if (!btn) return;
+        if (enabled) {
+          btn.classList.remove('is-disabled');
+          btn.classList.add('is-enabled');
+          btn.removeAttribute('aria-disabled');
+        } else {
+          btn.classList.remove('is-enabled');
+          btn.classList.add('is-disabled');
+          btn.setAttribute('aria-disabled','true');
+        }
+      }
+
+      function clearErr(el) { el?.classList?.remove('field-error'); el?.removeAttribute?.('aria-invalid'); }
+      function setErr(el)   { el?.classList?.add('field-error');    el?.setAttribute?.('aria-invalid','true'); }
+
+      function updateButtonState() {
+        const emailOk = isValidEmail($('#email')?.value);
+        const cvOk = hasText($('#cvText'));
+        const jdOk = hasText($('#jdText'));
+        const allOk = emailOk && cvOk && jdOk;
+
+        setButtonState(allOk);
+
+        if (triedStart) {
+          emailOk ? clearErr($('#email')) : setErr($('#email'));
+          cvOk ? clearErr($('#cvText')) : setErr($('#cvText'));
+          jdOk ? clearErr($('#jdText')) : setErr($('#jdText'));
+        }
+
+        $('#status').textContent = allOk ? '' :
+          (triedStart ? 'Please enter a valid email and paste both your CV and the Job Description.' : '');
+      }
+
+      function highlightMissing() {
+        const emailOk = isValidEmail($('#email')?.value);
+        const cvOk = hasText($('#cvText'));
+        const jdOk = hasText($('#jdText'));
+
+        emailOk ? clearErr($('#email')) : setErr($('#email'));
+        cvOk ? clearErr($('#cvText')) : setErr($('#cvText'));
+        jdOk ? clearErr($('#jdText')) : setErr($('#jdText'));
+
+        if (!emailOk || !cvOk || !jdOk) {
+          $('#status').textContent = 'Please complete email, CV, and Job Description before starting.';
+          const first = !emailOk ? $('#email') : (!cvOk ? $('#cvText') : $('#jdText'));
+          first?.focus?.();
+          first?.scrollIntoView?.({ behavior:'smooth', block:'center' });
+        }
+      }
+
+      // Modal helpers
+      function showSuccessModal(email) {
+        const modal = $('#modalSuccess');
+        const span = $('#modalMessage span');
+        if (span) span.textContent = email || 'your email';
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+      function hideSuccessModal() {
+        const modal = $('#modalSuccess');
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      // Close modal events
+      $('#modalClose')?.addEventListener('click', hideSuccessModal);
+      $('#modalBackdrop')?.addEventListener('click', hideSuccessModal);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') hideSuccessModal();
+      });
+
+      // Input listeners (including email)
+      [['#email','input'],
+       ['#cvText','input'], ['#jdText','input'],
+       ['#difficulty','change'], ['#language','change']]
+      .forEach(([sel, evt]) => {
+        const el = $(sel);
+        el && el.addEventListener(evt, updateButtonState);
+      });
+
+      // Initial state + focus email
+      updateButtonState();
+      $('#email')?.focus?.();
+
+      // Start click — always clickable
+      $('#btnStart')?.addEventListener('click', async (e) => {
+        const emailOk = isValidEmail($('#email')?.value);
+        const cvOk = hasText($('#cvText'));
+        const jdOk = hasText($('#jdText'));
+        const allOk = emailOk && cvOk && jdOk;
+
+        if (!allOk) {
+          e.preventDefault();
+          triedStart = true;
+          highlightMissing();
+          updateButtonState();
+          return;
+        }
+
+        $('#loadingOverlay')?.classList?.remove('hidden');
+        setButtonState(false);
+
+        try {
+          const payload = {
+            email: $('#email')?.value?.trim(),
+            difficulty: $('#difficulty')?.value,
+            language: $('#language')?.value,
+            cv_text: $('#cvText')?.value?.trim(),
+            jd_text: $('#jdText')?.value?.trim(),
+            source: 'interview-trainer-web',
+            website: '' // honeypot (debe ir vacío)
+          };
+
+          const res = await fetch(FORM_ACTION, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!res.ok) throw new Error('Bad response: ' + res.status);
+
+          showSuccessModal($('#email')?.value?.trim());
+          $('#status').textContent = 'Sent! Please check your inbox for the interview link.';
+          // Opcional: reset
+          // $('#form')?.reset();
+        } catch (err) {
+          console.error(err);
+          $('#status').textContent = 'There was a problem submitting the form.';
+        } finally {
+          $('#loadingOverlay')?.classList?.add('hidden');
+          updateButtonState();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
