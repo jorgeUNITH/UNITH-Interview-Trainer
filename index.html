@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>UNITH · Interview Trainer</title>
-    <!-- Favicons (solo disposición, no cambia estilos) -->
+  <!-- Favicons (layout only) -->
   <link rel="icon" type="image/png" sizes="16x16" href="images/Favicon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="images/Favicon.png">
 
@@ -78,7 +78,7 @@
                     class="mt-1 w-full text-sm rounded-md border border-slate-300 focus:border-blue-500 focus:ring-blue-500"></textarea>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
             <label class="block text-sm font-medium mb-1" for="difficulty">Difficulty</label>
             <select id="difficulty" class="w-full rounded-md border border-slate-300 focus:border-blue-500 focus:ring-blue-500">
@@ -87,11 +87,22 @@
               <option value="HARD">Hard</option>
             </select>
           </div>
+
           <div>
             <label class="block text-sm font-medium mb-1" for="language">Language</label>
             <select id="language" class="w-full rounded-md border border-slate-300 focus:border-blue-500 focus:ring-blue-500">
               <option value="en-US" selected>English (US)</option>
               <option value="es-ES">Spanish (ES)</option>
+            </select>
+          </div>
+
+          <!-- NEW: Duration -->
+          <div>
+            <label class="block text-sm font-medium mb-1" for="duration">Duration</label>
+            <select id="duration" class="w-full rounded-md border border-slate-300 focus:border-blue-500 focus:ring-blue-500">
+              <option value="short">Short (5 min)</option>
+              <option value="medium">Medium (15 min)</option>
+              <option value="full" selected>Full (30 min)</option>
             </select>
           </div>
         </div>
@@ -127,8 +138,6 @@
   <div id="modalSuccess" class="hidden fixed inset-0 z-50">
     <!-- Backdrop -->
     <div id="modalBackdrop" class="absolute inset-0 bg-black/40"></div>
-
-    <!-- Dialog -->
     <div class="absolute inset-0 grid place-items-center p-4">
       <div class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-slate-200 p-6">
         <div class="flex items-start gap-4">
@@ -158,7 +167,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       const $ = (sel) => document.querySelector(sel);
 
-      // 🔐 Proxy seguro: tu Worker (NO el webhook)
+      // 🔐 Proxy (Cloudflare Worker)
       const FORM_ACTION = 'https://hrtrainer-proxy.unith.workers.dev';
 
       let triedStart = false;
@@ -243,14 +252,12 @@
       // Close modal events
       $('#modalClose')?.addEventListener('click', hideSuccessModal);
       $('#modalBackdrop')?.addEventListener('click', hideSuccessModal);
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') hideSuccessModal();
-      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideSuccessModal(); });
 
-      // Input listeners (including email)
+      // Input listeners (including email + new duration)
       [['#email','input'],
        ['#cvText','input'], ['#jdText','input'],
-       ['#difficulty','change'], ['#language','change']]
+       ['#difficulty','change'], ['#language','change'], ['#duration','change']]
       .forEach(([sel, evt]) => {
         const el = $(sel);
         el && el.addEventListener(evt, updateButtonState);
@@ -281,12 +288,13 @@
         try {
           const payload = {
             email: $('#email')?.value?.trim(),
-            difficulty: $('#difficulty')?.value,
-            language: $('#language')?.value,
+            difficulty: $('#difficulty')?.value,                // "EASY" | "MEDIUM" | "HARD"
+            language: $('#language')?.value,                    // "en-US" | "es-ES"
+            duration: $('#duration')?.value,                    // "short" | "medium" | "full"
             cv_text: $('#cvText')?.value?.trim(),
             jd_text: $('#jdText')?.value?.trim(),
             source: 'interview-trainer-web',
-            website: '' // honeypot (debe ir vacío)
+            website: '' // honeypot (must be empty)
           };
 
           const res = await fetch(FORM_ACTION, {
@@ -299,8 +307,6 @@
 
           showSuccessModal($('#email')?.value?.trim());
           $('#status').textContent = 'Sent! Please check your inbox for the interview link.';
-          // Opcional: reset
-          // $('#form')?.reset();
         } catch (err) {
           console.error(err);
           $('#status').textContent = 'There was a problem submitting the form.';
